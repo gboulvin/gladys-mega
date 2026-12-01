@@ -3,177 +3,365 @@
   "type": "device",
   "name": "Mega",
   "description": {
-    "en": "Contrats variables et dynamiques",
-    "fr": "Intégration Mega pour Gladys Assistant.",
-    "de": "Mega-Integration für Gladys Assistant.",
-    "es": "Integración de Mega para Gladys Assistant."
+    "en": "Prices your Mega variable and dynamic electricity contracts",
+    "fr": "Calcule le coût de vos contrats Mega variables et dynamiques",
+    "de": "Berechnet die Kosten Ihrer variablen und dynamischen Mega-Verträge",
+    "es": "Calcula el coste de sus contratos Mega variables y dinámicos"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-mega:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-mega/main/cover.png",
   "categories": ["energy"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Spot prices",
+        "fr": "Prix spot",
+        "de": "Spotpreise",
+        "es": "Precios spot"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Dynamic contracts follow the Belgian day-ahead price, read from ENTSO-E with a free security token.",
+        "fr": "Les contrats dynamiques suivent le prix day-ahead belge, lu sur ENTSO-E avec un jeton de sécurité gratuit.",
+        "de": "Dynamische Verträge folgen dem belgischen Day-Ahead-Preis von ENTSO-E (kostenloses Sicherheits-Token).",
+        "es": "Los contratos dinámicos siguen el precio day-ahead belga, leído en ENTSO-E con un token gratuito."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://transparency.entsoe.eu/",
+          "label": {
+            "en": "ENTSO-E Transparency Platform",
+            "fr": "Plateforme de transparence ENTSO-E",
+            "de": "ENTSO-E Transparenzplattform",
+            "es": "Plataforma de transparencia ENTSO-E"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "entsoe_token",
+      "type": "secret",
+      "label": {
+        "en": "ENTSO-E security token",
+        "fr": "Jeton de sécurité ENTSO-E",
+        "de": "ENTSO-E-Sicherheitstoken",
+        "es": "Token de seguridad ENTSO-E"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "Needed by dynamic contracts only. Request it from your ENTSO-E account.",
+        "fr": "Nécessaire pour les contrats dynamiques seulement. À demander depuis votre compte ENTSO-E.",
+        "de": "Nur für dynamische Verträge nötig. Über Ihr ENTSO-E-Konto anfordern.",
+        "es": "Solo para contratos dinámicos. Solicítelo desde su cuenta ENTSO-E."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": false
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
+      "key": "refresh_minutes",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (min)",
+        "fr": "Intervalle de mise à jour (min)",
+        "de": "Aktualisierungsintervall (Min.)",
+        "es": "Intervalo de actualización (min)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the spot prices are fetched (15 minutes minimum).",
+        "fr": "Fréquence de récupération des prix spot (15 minutes minimum).",
+        "de": "Wie oft die Spotpreise abgerufen werden (mindestens 15 Minuten).",
+        "es": "Frecuencia de consulta de los precios spot (mínimo 15 minutos)."
+      },
+      "placeholder": {
+        "en": "e.g. 60",
+        "fr": "ex. 60",
+        "de": "z. B. 60",
+        "es": "p. ej. 60"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 60,
+      "min": 15,
+      "max": 1440
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "refresh_spot_prices",
+      "label": {
+        "en": "Refresh the spot prices",
+        "fr": "Actualiser les prix spot",
+        "de": "Spotpreise aktualisieren",
+        "es": "Actualizar los precios spot"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "spot_prices_updated",
+      "label": {
+        "en": "Spot prices updated",
+        "fr": "Prix spot mis à jour",
+        "de": "Spotpreise aktualisiert",
+        "es": "Precios spot actualizados"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "New day-ahead prices were published.",
+        "fr": "De nouveaux prix day-ahead ont été publiés.",
+        "de": "Neue Day-Ahead-Preise wurden veröffentlicht.",
+        "es": "Se publicaron nuevos precios day-ahead."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "has_negative",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Negative prices",
+            "fr": "Prix négatifs",
+            "de": "Negative Preise",
+            "es": "Precios negativos"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "yes",
+              "label": {
+                "en": "At least one",
+                "fr": "Au moins un",
+                "de": "Mindestens einer",
+                "es": "Al menos uno"
+              }
+            },
+            {
+              "value": "no",
+              "label": {
+                "en": "None",
+                "fr": "Aucun",
+                "de": "Keine",
+                "es": "Ninguno"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "slots",
+          "type": "number",
+          "label": {
+            "en": "Number of slots",
+            "fr": "Nombre de créneaux",
+            "de": "Anzahl Intervalle",
+            "es": "Número de intervalos"
+          }
+        },
+        {
+          "key": "lowest_price",
+          "type": "number",
+          "label": {
+            "en": "Lowest price (€/kWh)",
+            "fr": "Prix le plus bas (€/kWh)",
+            "de": "Niedrigster Preis (€/kWh)",
+            "es": "Precio más bajo (€/kWh)"
+          }
+        },
+        {
+          "key": "highest_price",
+          "type": "number",
+          "label": {
+            "en": "Highest price (€/kWh)",
+            "fr": "Prix le plus haut (€/kWh)",
+            "de": "Höchster Preis (€/kWh)",
+            "es": "Precio más alto (€/kWh)"
+          }
+        },
+        {
+          "key": "has_negative",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Negative prices",
+            "fr": "Prix négatifs",
+            "de": "Negative Preise",
+            "es": "Precios negativos"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_spot_prices",
+      "label": {
+        "en": "Refresh the spot prices",
+        "fr": "Actualiser les prix spot",
+        "de": "Spotpreise aktualisieren",
+        "es": "Actualizar los precios spot"
       },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
+      "description": {
+        "en": "Fetch the day-ahead prices from ENTSO-E now.",
+        "fr": "Récupère maintenant les prix day-ahead sur ENTSO-E.",
+        "de": "Ruft jetzt die Day-Ahead-Preise von ENTSO-E ab.",
+        "es": "Obtiene ahora los precios day-ahead de ENTSO-E."
+      },
+      "timeout_seconds": 30,
+      "fields": [],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "slots",
+          "type": "number",
+          "label": {
+            "en": "Number of slots",
+            "fr": "Nombre de créneaux",
+            "de": "Anzahl Intervalle",
+            "es": "Número de intervalos"
+          }
+        },
+        {
+          "key": "lowest_price",
+          "type": "number",
+          "label": {
+            "en": "Lowest price (€/kWh)",
+            "fr": "Prix le plus bas (€/kWh)",
+            "de": "Niedrigster Preis (€/kWh)",
+            "es": "Precio más bajo (€/kWh)"
+          }
+        },
+        {
+          "key": "highest_price",
+          "type": "number",
+          "label": {
+            "en": "Highest price (€/kWh)",
+            "fr": "Prix le plus haut (€/kWh)",
+            "de": "Höchster Preis (€/kWh)",
+            "es": "Precio más alto (€/kWh)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "spot_status",
+      "label": {
+        "en": "Spot prices",
+        "fr": "Prix spot",
+        "de": "Spotpreise",
+        "es": "Precios spot"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Current spot price, token state and a refresh button.",
+        "fr": "Prix spot actuel, état du jeton et bouton d'actualisation.",
+        "de": "Aktueller Spotpreis, Token-Status und Aktualisieren-Schaltfläche.",
+        "es": "Precio spot actual, estado del token y botón de actualización."
+      },
+      "icon": "zap",
+      "action_timeout_seconds": 30
     }
-  ]
+  ],
+  "countries": ["BE"],
+  "energy_contracts": {
+    "templates": [
+      {
+        "key": "mega-variable",
+        "name": {
+          "en": "Mega variable",
+          "fr": "Mega variable",
+          "de": "Mega variabel",
+          "es": "Mega variable"
+        },
+        "country": "BE",
+        "currency": "EUR",
+        "timezone": "Europe/Brussels",
+        "pricing_mode": "delegated",
+        "version": "1",
+        "inputs": [
+          {
+            "key": "energy_price",
+            "type": "number",
+            "label": {
+              "en": "Energy price this month",
+              "fr": "Prix de l'énergie ce mois-ci",
+              "de": "Energiepreis diesen Monat",
+              "es": "Precio de la energía este mes"
+            },
+            "unit": "€/kWh",
+            "default": 0.1
+          },
+          {
+            "key": "vat_percent",
+            "type": "number",
+            "label": {
+              "en": "VAT (%)",
+              "fr": "TVA (%)",
+              "de": "MwSt. (%)",
+              "es": "IVA (%)"
+            },
+            "unit": "%",
+            "default": 0
+          }
+        ]
+      },
+      {
+        "key": "mega-dynamic",
+        "name": {
+          "en": "Mega dynamic",
+          "fr": "Mega dynamique",
+          "de": "Mega dynamisch",
+          "es": "Mega dinámico"
+        },
+        "country": "BE",
+        "currency": "EUR",
+        "timezone": "Europe/Brussels",
+        "pricing_mode": "delegated",
+        "version": "1",
+        "calendars": ["spot-be"],
+        "inputs": [
+          {
+            "key": "coefficient",
+            "type": "number",
+            "label": {
+              "en": "Spot coefficient",
+              "fr": "Coefficient du prix spot",
+              "de": "Spot-Koeffizient",
+              "es": "Coeficiente del precio spot"
+            },
+            "default": 1
+          },
+          {
+            "key": "margin",
+            "type": "number",
+            "label": {
+              "en": "Margin",
+              "fr": "Marge",
+              "de": "Marge",
+              "es": "Margen"
+            },
+            "unit": "€/kWh",
+            "default": 0
+          },
+          {
+            "key": "vat_percent",
+            "type": "number",
+            "label": {
+              "en": "VAT (%)",
+              "fr": "TVA (%)",
+              "de": "MwSt. (%)",
+              "es": "IVA (%)"
+            },
+            "unit": "%",
+            "default": 0
+          }
+        ]
+      }
+    ],
+    "calendars": [
+      {
+        "key": "spot-be",
+        "granularity": "fifteen_minutes",
+        "currency": "EUR",
+        "timezone": "Europe/Brussels"
+      }
+    ]
+  }
 }

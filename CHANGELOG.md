@@ -13,5 +13,13 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Mega integration, created from the Gladys JavaScript template.
+- Energy contract templates `Mega variable` and `Mega dynamic` (Belgium, cloud), priced by the integration.
+- Belgian day-ahead spot prices read from ENTSO-E into the `spot-be` calendar.
+- Scene trigger `Spot prices updated`, scene action `Refresh the spot prices`, dashboard widget `Spot prices`.
+- Real descriptions and texts in English, French, German and Spanish; documentation in the four languages; new cover.
+
+### Removed
+
+- The template's demo devices, weather provider and their manifest entries, tests and documentation.
 
 [Unreleased]: https://github.com/gboulvin/gladys-mega/commits/main
