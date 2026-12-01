@@ -1,20 +1,34 @@
 # Mega
 
-Contrats variables et dynamiques
+Prices your Mega variable and dynamic electricity contracts in Gladys (Belgium).
 
 ## Installation
 
-1. In Gladys, open **Integrations**, then the external integrations store.
-2. Search for **Mega** and click **Install**.
-3. Wait for the container to start: the integration shows up in the list.
+In Gladys, open **Integrations**, then the external integrations store, search for **Mega** and click **Install**. Wait for the container to start.
 
 ## Configuration
 
-Open the **Configuration** tab of the integration and fill in the requested fields. Each field is explained on the screen. Save: the integration connects and shows its status.
+Open the **Configuration** tab.
+
+- **ENTSO-E security token** (dynamic contracts only): create a free account on the [ENTSO-E Transparency Platform](https://transparency.entsoe.eu/) and request a security token. It is used to read the Belgian day-ahead electricity price.
+- **Refresh interval**: how often the prices are fetched (15 minutes minimum, 60 by default).
+
+The **Refresh the spot prices** button fetches them right away.
 
 ## Usage
 
-The devices found by the integration show up in Gladys. You can add them to your dashboards and use them in your scenes.
+In the Gladys energy contract wizard, pick one of the Mega templates:
+
+- **Mega variable**: enter this month's energy price (€/kWh) and your VAT. Update the contract when Mega changes its monthly rate.
+- **Mega dynamic**: the price follows the spot price: `coefficient × spot price + margin` (€/kWh), VAT added. Enter the coefficient and margin from your Mega contract. The integration fills the `spot-be` calendar with the Belgian day-ahead prices; an interval without a published price is priced later, never at zero. A negative spot price is priced at zero, because Gladys refuses a negative cost.
+
+The formulas are generic: check them against your own contract and invoice.
+
+## Scenes and dashboards
+
+- **Trigger** _Spot prices updated_: fired when new prices are published. Filter on negative prices; variables: number of slots, lowest and highest price, negative prices.
+- **Action** _Refresh the spot prices_: fetches the prices now (outputs: slots, lowest and highest price).
+- **Widget** _Spot prices_: current spot price, token state, last refresh and a refresh button.
 
 ## Help
 

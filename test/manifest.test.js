@@ -7,7 +7,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { DEVICE_BLUEPRINTS, SCENE_TRIGGER_KEYS } from '../src/devices/index.js';
+import { ACTIONS } from '../src/actions.js';
+import { SPOT_PRICES_UPDATED_TRIGGER } from '../src/spot.js';
+
+const SCENE_TRIGGER_KEYS = [SPOT_PRICES_UPDATED_TRIGGER];
 import { SCENE_ACTIONS } from '../src/scenes.js';
 import { WIDGETS } from '../src/widgets.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
@@ -30,7 +33,7 @@ const allFields = [
 ];
 
 // Actions registered outside the blueprints (see index.js).
-const REGISTRY_LEVEL_ACTIONS = ['identify'];
+const REGISTRY_LEVEL_ACTIONS = [];
 
 // Manifest fields older Gladys releases reject as unknown, with the first
 // release accepting them. The store validator refuses a manifest whose
@@ -58,10 +61,7 @@ function isAtLeast(version, required) {
 }
 
 test('every manifest action has a registered handler', () => {
-  const handled = new Set([
-    ...DEVICE_BLUEPRINTS.flatMap((bp) => Object.keys(bp.actions ?? {})),
-    ...REGISTRY_LEVEL_ACTIONS,
-  ]);
+  const handled = new Set([...Object.keys(ACTIONS), ...REGISTRY_LEVEL_ACTIONS]);
   for (const action of manifest.actions ?? []) {
     assert.ok(handled.has(action.key), `manifest action "${action.key}" has no handler`);
   }
@@ -158,19 +158,6 @@ test('section fields are purely presentational', () => {
   }
 });
 
-test('dynamic selects declare a source and no static options', () => {
-  const dynamicSelects = allFields.filter((f) => f.source !== undefined);
-  assert.ok(dynamicSelects.length > 0, 'the template demonstrates a dynamic select');
-  for (const field of dynamicSelects) {
-    assert.equal(field.source, 'devices', 'the only core-defined source in V1 is "devices"');
-    assert.equal(
-      field.options,
-      undefined,
-      `field "${field.key}": declaring source and options together rejects the manifest`,
-    );
-  }
-});
-
 test('the manifest version is the package version, and the image is tagged with it', () => {
   // The Release workflow writes all three: a mismatch means one was edited by
   // hand, and Gladys would offer a version whose image is another one.
@@ -200,5 +187,48 @@ test('field placeholders are multi-language objects', () => {
   for (const field of withPlaceholder) {
     assert.equal(typeof field.placeholder, 'object', `field "${field.key}": placeholder`);
     assert.ok(field.placeholder.en, `field "${field.key}": placeholder needs an English text`);
+  }
+});
+
+const LANGUAGES = ['en', 'fr', 'de', 'es'];
+
+// Every multi-language object of the manifest (label, description, name...).
+function collectTexts(node, path, out) {
+  if (Array.isArray(node)) {
+    node.forEach((item, i) => collectTexts(item, `${path}[${i}]`, out));
+  } else if (node && typeof node === 'object') {
+    if ('en' in node && typeof node.en === 'string') {
+      out.push([path, node]);
+    } else {
+      for (const [key, value] of Object.entries(node)) {
+        collectTexts(value, `${path}.${key}`, out);
+      }
+    }
+  }
+}
+
+test('every manifest text exists in en, fr, de and es', () => {
+  const texts = [];
+  collectTexts(manifest, 'manifest', texts);
+  assert.ok(texts.length > 20);
+  for (const [path, text] of texts) {
+    for (const lang of LANGUAGES) {
+      assert.ok(text[lang], `${path} lacks "${lang}"`);
+    }
+  }
+});
+
+test('the integration is cloud-only and limited to Belgium', () => {
+  assert.deepEqual(manifest.transports, ['cloud']);
+  assert.deepEqual(manifest.countries, ['BE']);
+  assert.ok(isAtLeast(minGladysVersion(), [5, 3, 0]), 'countries requires Gladys >= 5.3.0');
+});
+
+test('every contract template reads a declared calendar', () => {
+  const calendars = manifest.energy_contracts.calendars.map((c) => c.key);
+  for (const template of manifest.energy_contracts.templates) {
+    for (const key of template.calendars ?? []) {
+      assert.ok(calendars.includes(key), `template "${template.key}": unknown calendar "${key}"`);
+    }
   }
 });
